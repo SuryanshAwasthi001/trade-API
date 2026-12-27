@@ -1,0 +1,52 @@
+# Run App.java first. Send the requests one by one.
+# Replace 1 with the ID returned by this run's successful POST.
+@base = http://127.0.0.1:8080/api/v1/trades
+@id = 1
+
+### 1. Invalid quantity. Expect 400
+POST {{base}}
+Content-Type: application/json
+
+{"symbol":"INFY","side":"BUY","quantity":0,"price":1500.25}
+
+### 2. Expect 201. Copy id into @id
+POST {{base}}
+Content-Type: application/json
+
+{"symbol":"INFY","side":"BUY","quantity":100,"price":1500.25}
+
+### 3. Expect 200 with the same fields and BOOKED
+GET {{base}}/{{id}}
+
+### 4. Expect 404
+GET {{base}}/99999999
+
+### 5. Expect 200, quantity 100 and price 1510.25
+PATCH {{base}}/{{id}}
+Content-Type: application/json
+
+{"price":1510.25}
+
+### A rejected edit must leave 1510.25 in the database
+PATCH {{base}}/{{id}}
+Content-Type: application/json
+
+{"price":0}
+
+### Expect 200 and 1510.25
+GET {{base}}/{{id}}
+
+### 6. Cancel. Expect 204
+DELETE {{base}}/{{id}}
+
+### Retry. Expect 204 again
+DELETE {{base}}/{{id}}
+
+### Expect 409. A cancelled trade cannot be amended
+PATCH {{base}}/{{id}}
+Content-Type: application/json
+
+{"price":1600}
+
+### Final proof. Expect 200, price 1510.25 and CANCELLED
+GET {{base}}/{{id}}
